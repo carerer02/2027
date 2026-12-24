@@ -148,7 +148,7 @@ function dock() {
   $('dock').innerHTML = s
     ? `<div><small>第${done + 1}關</small><p>${s.name}</p></div><button class="go" id="b-next">前往探索</button>`
     : opened ? `<div><small>大門已經打開</small><p>你的職涯地圖</p></div><button class="go" id="b-next">查看職涯資源</button>`
-    : `<div><small>七位夥伴到齊</small><p>大門就在前方</p></div><button class="go" id="b-next">前往最終關</button>`;
+    : `<div><small>忘記線索字可點關卡查看</small><p>大門就在前方</p></div><button class="go" id="b-next">前往最終關</button>`;
   $('b-next').onclick = travel;
 }
 function toMap() { show('map'); drawMap(); dock(); }
@@ -164,7 +164,7 @@ async function travel() {
 function stage(n) {
   openStage = n; const s = STAGES[n]; show('stage');
   $('view').style.setProperty('--sky', s.sky);
-  $('view').innerHTML = `<button class="back" id="b-back">回地圖</button><div class="land">${hills(s.land + '66', s.land + 'aa', s.land)}${cloud}${cloud}</div>
+  $('view').innerHTML = `<button class="back" id="b-back">回到地圖</button><div class="land">${hills(s.land + '66', s.land + 'aa', s.land)}${cloud}${cloud}</div>
     ${icon(s.art, 'mark')}<img class="me" src="img/panda.webp" alt="">`;
   $('task').innerHTML = `<p class="no">第${n + 1}關｜${s.name}</p><h2 id="h-stage" tabindex="-1">${s.tag}</h2><p class="intro">${s.intro}</p>
     <div class="quest"><h3>探索任務</h3>${s.task.map(t => `<p>${t}</p>`).join('')}<p class="ask">${s.ask}</p></div>
@@ -188,15 +188,22 @@ const lines = t => t.match(/[^。！？]+[。！？]?/g).map(l => `<span>${l.mat
 function meet(n, again) {
   const s = STAGES[n], m = $('meet'), c = ['#c94f22', '#55713f', '#4f8f96', '#fff6e6'];
   m.innerHTML = `<div class="rays"></div>${again ? '' : `<div class="bits">${Array.from({ length: 26 }, (_, i) => `<i class="bit" style="left:${(i * 37) % 100}%;background:${c[i % 4]};animation-delay:${(i % 9) * .14}s"></i>`).join('')}</div>`}
-    <div class="card"><img class="pal" src="img/${s.pal}.webp" alt="${s.who}">
+    <div class="scroll"><div class="card"><img class="pal" src="img/${s.pal}.webp" alt="${s.who}">
     <div class="say"><h2 id="h-meet" tabindex="-1">Hi 我是 <b>${s.who}</b></h2><p>${lines(s.hi)}</p></div>
     <p>獲得線索字<span class="clue">${s.clue}</span></p>
-    <div class="paper"><h3 style="background:${s.ink}">探索更多職涯資源</h3><div class="in">${list(s)}</div></div>
-    <button class="go" id="b-on">${again ? '回到地圖' : n < 6 ? '帶著夥伴繼續走' : '全員到齊，前往大門'}</button></div>`;
-  m.hidden = false; m.scrollTop = 0;
+    <div class="paper"><h3 style="background:${s.ink}">探索更多職涯資源</h3><div class="in">${list(s)}</div></div></div></div>
+    <div class="foot"><button class="more" id="b-more" hidden>往下看，還有職涯資源</button><button class="go" id="b-on">${again ? '回到地圖' : n < 6 ? '帶著夥伴繼續走' : '全員到齊，前往大門'}</button></div>`;
+  m.hidden = false;
+  const view = m.querySelector('.scroll');
   // 彩色紙片落到整頁內容的最底部，內容越長落得越久，速度不變
-  const bits = m.querySelector('.bits'), full = m.scrollHeight;
-  if (bits) { bits.style.height = full + 'px'; bits.style.setProperty('--fall', full + 60 + 'px'); bits.style.setProperty('--time', 2.6 * full / m.clientHeight + 's'); }
+  const bits = m.querySelector('.bits'), full = view.scrollHeight;
+  if (bits) { view.prepend(bits); bits.style.height = full + 'px'; bits.style.setProperty('--fall', full + 60 + 'px'); bits.style.setProperty('--time', 2.6 * full / view.clientHeight + 's'); }
+  // 下方還有內容時提示往下看，看到底就收起來
+  const more = $('b-more'), rest = () => view.scrollHeight - view.clientHeight - view.scrollTop;
+  const check = () => { if (rest() < 24) more.hidden = true; };
+  more.hidden = rest() < 24;
+  view.onscroll = check;
+  more.onclick = () => view.scrollTo({ top: view.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
   $('h-meet').focus({ preventScroll: true });
   $('b-on').onclick = !again && n === 6 ? gate : toMap;
 }
@@ -204,7 +211,7 @@ $('meet').addEventListener('keydown', e => { if (e.key === 'Escape') toMap(); if
 
 /* ---------- 最終關 ---------- */
 function gate() {
-  show('gate'); let k = 0;
+  show('gate'); let k = 0; $('b-gateback').hidden = false;
   $('arch').classList.remove('open'); $('flash').classList.remove('on');
   $('h-gate').textContent = '解鎖職涯地圖';
   $('gate-help').textContent = '集齊七站的探索線索，解開最後一道密碼。請依照認識夥伴的順序，點選他們手上的字。';
@@ -223,6 +230,7 @@ function gate() {
   };
 }
 async function enter() {
+  $('b-gateback').hidden = true;
   if (done >= 7) setOpen(true);
   $('h-gate').textContent = '職涯探索向前行！'; $('gate-help').textContent = '密碼正確，大門打開了。';
   $('gate').scrollTo({ top: 0, behavior: 'smooth' });
@@ -324,6 +332,7 @@ function home() {
 }
 $('b-start').onclick = () => done ? toMap() : show('brief');
 $('b-map').onclick = toMap;
+$('b-gateback').onclick = () => { if (!busy) toMap(); };
 $('b-home').onclick = () => { if (!busy) home(); };   // 進度保留，首頁會顯示「繼續探索」
 $('b-again').onclick = $('b-reset').onclick = reset;
 $('b-replay').onclick = toMap;
