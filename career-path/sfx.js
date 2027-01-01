@@ -77,16 +77,16 @@ const SND = (() => {
   menu.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(true); } };
   addEventListener('click', e => { const b = e.target.closest?.('.snd'); if (b) { heard(); return b === from ? shut() : open(b); } if (!e.composedPath().includes(menu)) shut(); });
   addEventListener('resize', () => shut());
-  // 首頁提示「點這裡開音樂」：每次打開網頁，背景音樂沒開就顯示；點過喇叭或開始探索就收起
+  // 首頁提示「探索也要有 BGM！」：每次打開網頁，背景音樂沒開就顯示；點過喇叭或開始探索就收起
   // 地圖提示「探索也要有 BGM！」：每次回到地圖，背景音樂沒開就顯示；這次點過喇叭就不再提醒
   const tip = document.getElementById('b-tip'), mtip = document.getElementById('m-tip'), start = document.getElementById('b-start');
-  tip.hidden = music;
+  draw(); // 先畫好喇叭；瀏覽器若留著舊的首頁檔、少了提示，也能照常使用
+  if (tip) tip.hidden = music;
   let asked = false;
-  const onMap = () => { mtip.hidden = music || asked; };
-  const used = () => { tip.hidden = true; };
+  const onMap = () => { if (mtip) mtip.hidden = music || asked; };
+  const used = () => { if (tip) tip.hidden = true; };
   const heard = () => { asked = true; used(); onMap(); };
-  for (const t of [tip, mtip]) t.onclick = e => { e.stopPropagation(); open(t.previousElementSibling); heard(); };
-  start.addEventListener('click', used);
-  draw();
+  for (const t of [tip, mtip]) if (t) t.onclick = e => { e.stopPropagation(); open(t.previousElementSibling); heard(); };
+  start?.addEventListener('click', used);
   return { play, draw, onMap };
 })();

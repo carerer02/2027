@@ -158,7 +158,7 @@ function dock() {
     : `<div><small>忘記線索字可點關卡查看</small><p>大門就在前方</p></div><button class="go" id="b-next">前往最終關</button>`;
   $('b-next').onclick = travel;
 }
-function toMap() { show('map'); SND.onMap(); drawMap(); dock(); }
+function toMap() { show('map'); SND.onMap?.(); drawMap(); dock(); }
 async function travel() {
   if (busy) return; busy = true;
   if (done >= 7) { busy = false; return opened ? ending() : gate(); }
