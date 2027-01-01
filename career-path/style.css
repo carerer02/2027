@@ -53,6 +53,8 @@ button:focus-visible{outline:3px solid #1f5f68;outline-offset:3px}
 .snd{position:absolute;right:12px;top:12px;z-index:5000;width:44px;height:44px;padding:10px;border-radius:50%;background:var(--paper)}.snd svg{display:block;width:24px;height:24px}#map .snd{right:106px}.view .cloud:has(+.cloud){display:none}.view .snd{left:110px;right:auto;top:14px;width:40px;height:40px;padding:8px;z-index:2}
 .sndtip{position:absolute;right:68px;top:13px;z-index:4999;min-height:42px;padding:7px 16px;border-radius:21px;background:#fffaf0;color:var(--hot2);line-height:28px;white-space:nowrap;box-shadow:0 3px 10px rgba(70,45,20,.18)}
 .sndtip::after{content:"";position:absolute;right:-7px;top:13px;border:8px solid transparent;border-left-color:#fffaf0;border-right-width:0}
+#map .sndtip{right:12px;top:68px;padding:7px 14px}#map .sndtip::after{right:108px;top:-8px;border:8px solid transparent;border-bottom-color:#fffaf0;border-top-width:0}
+@media (max-width:700px) and (max-height:660px){#map .sndtip{top:63px;min-height:0;padding:3px 10px;font-size:14px;line-height:22px}}
 .snd:has(+.sndtip:not([hidden])){animation:sndhey .8s ease-in-out .6s 2}@keyframes sndhey{50%{background:#ffd25e;box-shadow:0 0 0 7px rgba(255,210,94,.55)}}
 #sndbox{position:fixed;z-index:9999;width:212px;padding:8px;border-radius:20px;background:#fffaf0;box-shadow:0 6px 22px rgba(70,45,20,.32);font-size:17px}
 #sndbox button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:4px 12px;border-radius:14px}

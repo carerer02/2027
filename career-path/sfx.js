@@ -68,21 +68,25 @@ const SND = (() => {
   function set(m, s) {
     const turned = s && !on; music = m; on = s;
     try { localStorage.setItem(KEY, on ? '1' : '0'); localStorage.setItem(MKEY, music ? '1' : '0'); } catch {}
-    draw(); if (music) used(); if (on || music) wake(); else bgm?.stop();
+    draw(); if (music) heard(); if (on || music) wake(); else bgm?.stop();
     if (turned) play('flip');
   }
   menu.children[0].onclick = () => set(!music, on);
   menu.children[1].onclick = () => set(music, !on);
   menu.children[2].onclick = () => { const v = !(on && music); set(v, v); };
   menu.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(true); } };
-  addEventListener('click', e => { const b = e.target.closest?.('.snd'); if (b) { used(); return b === from ? shut() : open(b); } if (!e.composedPath().includes(menu)) shut(); });
+  addEventListener('click', e => { const b = e.target.closest?.('.snd'); if (b) { heard(); return b === from ? shut() : open(b); } if (!e.composedPath().includes(menu)) shut(); });
   addEventListener('resize', () => shut());
   // 首頁提示「點這裡開音樂」：每次打開網頁，背景音樂沒開就顯示；點過喇叭或開始探索就收起
-  const tip = document.getElementById('b-tip'), start = document.getElementById('b-start');
+  // 地圖提示「探索也要有 BGM！」：每次回到地圖，背景音樂沒開就顯示；這次點過喇叭就不再提醒
+  const tip = document.getElementById('b-tip'), mtip = document.getElementById('m-tip'), start = document.getElementById('b-start');
   tip.hidden = music;
+  let asked = false;
+  const onMap = () => { mtip.hidden = music || asked; };
   const used = () => { tip.hidden = true; };
-  tip.onclick = e => { e.stopPropagation(); open(tip.previousElementSibling); used(); };
+  const heard = () => { asked = true; used(); onMap(); };
+  for (const t of [tip, mtip]) t.onclick = e => { e.stopPropagation(); open(t.previousElementSibling); heard(); };
   start.addEventListener('click', used);
   draw();
-  return { play, draw };
+  return { play, draw, onMap };
 })();
