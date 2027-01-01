@@ -11,6 +11,13 @@ const OPEN = 'career-path-open';
 let opened = false;
 try { opened = done === 7 && localStorage.getItem(OPEN) === '1'; } catch {}
 const setOpen = v => { opened = v; try { v ? localStorage.setItem(OPEN, '1') : localStorage.removeItem(OPEN); } catch {} };
+// 第1關選的 3 項工作價值觀（只存在玩家自己的裝置）
+const VALS = 'career-path-values';
+let values = [], cardBlob = null;
+const good = v => Array.isArray(v) && v.length === 3 && new Set(v).size === 3 && v.every(n => PLAY.values[n]);
+try { const v = JSON.parse(localStorage.getItem(VALS)); if (good(v)) values = v; } catch {}
+const keepValues = v => { values = v; cardBlob = null; try { v.length ? localStorage.setItem(VALS, JSON.stringify(v)) : localStorage.removeItem(VALS); } catch {} };
+const valueNames = () => values.map(n => PLAY.values[n].replace('|', ''));
 const save = () => { try { localStorage.setItem(KEY, done); } catch {} };
 
 function show(id) {
@@ -161,16 +168,25 @@ async function travel() {
 }
 
 /* ---------- 答題 ---------- */
-function stage(n) {
-  openStage = n; const s = STAGES[n]; show('stage');
-  $('view').style.setProperty('--sky', s.sky);
-  $('view').innerHTML = `<button class="back" id="b-back">回到地圖</button><div class="land">${hills(s.land + '66', s.land + 'aa', s.land)}${cloud}${cloud}</div>
+// 每一關上方的插圖和「回到地圖」
+function scenery(id, s) {
+  const v = $(id); v.style.setProperty('--sky', s.sky);
+  v.innerHTML = `<button class="back">回到地圖</button><div class="land">${hills(s.land + '66', s.land + 'aa', s.land)}${cloud}${cloud}</div>
     ${icon(s.art, 'mark')}<img class="me" src="img/panda.webp" alt="">`;
+  v.querySelector('.back').onclick = toMap;
+}
+function stage(n) {
+  openStage = n; const s = STAGES[n];
+  if (s.play) {   // 第1、2關是互動遊戲，內容在 play.js
+    new Image().src = `img/${s.pal}.webp`; scenery('p-view', s); show('play');
+    return PLAY[n].open(v => { if (good(v)) keepValues(v); done = Math.max(done, n + 1); save(); meet(n); });
+  }
+  show('stage');
+  scenery('view', s);
   $('task').innerHTML = `<p class="no">第${n + 1}關｜${s.name}</p><h2 id="h-stage" tabindex="-1">${s.tag}</h2><p class="intro">${s.intro}</p>
     <div class="quest"><h3>探索任務</h3>${s.task.map(t => `<p>${t}</p>`).join('')}<p class="ask">${s.ask}</p></div>
     <div class="opts">${s.opts.map((o, i) => `<button class="opt" data-i="${i}"><b>${'ABC'[i]}</b><span>${o}</span></button>`).join('')}</div>
     <p class="hint" id="hint" role="status"></p>`;
-  $('b-back').onclick = toMap;
   new Image().src = `img/${s.pal}.webp`;
   for (const b of $('task').querySelectorAll('.opt')) b.onclick = async () => {
     if (busy) return;
@@ -183,16 +199,23 @@ function stage(n) {
 }
 
 /* ---------- 夥伴登場 ---------- */
-// 台詞一句一行；太長時只在標點後換行，不把詞拆開
-const lines = t => t.match(/[^。！？]+[。！？]?/g).map(l => `<span>${l.match(/[^，]+，?/g).map(c => `<i>${c}</i>`).join('')}</span>`).join('');
+// 台詞一句一行；太長時只在標點或 | 的位置換行，不把詞拆開
+const lines = t => t.match(/[^。！？]+[。！？]?/g).map(l => `<span>${l.match(/[^，|]+，?/g).map(c => `<i>${c}</i>`).join('')}</span>`).join('');
+// 再回到第1關時：看自己的選擇、改選，或看拼好的平面圖
+const mineBox = () => `<div class="mine"><b>我的工作價值觀</b>${values.length ? `<p>${valueNames().map(v => `<i>${v}</i>`).join('')}</p>` : ''}
+    <div><button id="b-repick">${values.length ? '重新選擇' : '選出 3 項'}</button><button id="b-look">看看拼好的探索基地</button></div></div>`;
+function revisit(mode) {
+  scenery('p-view', STAGES[0]); show('play');
+  PLAY[0].open(v => { if (good(v)) keepValues(v); meet(0, true); $('meet').querySelector('.mine').scrollIntoView({ block: 'center' }); }, mode, values);
+}
 function meet(n, again) {
   const s = STAGES[n], m = $('meet'), c = ['#c94f22', '#55713f', '#4f8f96', '#fff6e6'];
   m.innerHTML = `<div class="rays"></div>${again ? '' : `<div class="bits">${Array.from({ length: 26 }, (_, i) => `<i class="bit" style="left:${(i * 37) % 100}%;background:${c[i % 4]};animation-delay:${(i % 9) * .14}s"></i>`).join('')}</div>`}
     <div class="scroll"><div class="card"><img class="pal" src="img/${s.pal}.webp" alt="${s.who}">
     <div class="say"><h2 id="h-meet" tabindex="-1">Hi 我是 <b>${s.who}</b></h2><p>${lines(s.hi)}</p></div>
-    <p>獲得線索字<span class="clue">${s.clue}</span></p>
+    <p>獲得線索字<span class="clue">${s.clue}</span></p>${again && n === 0 ? mineBox() : ''}${s.tip ? `<div class="tip"><b>下一站提示</b><p>${lines(s.tip)}</p></div>` : ''}
     <div class="paper"><h3 style="background:${s.ink}">探索更多職涯資源</h3><div class="in">${list(s)}</div></div></div></div>
-    <div class="foot"><button class="more" id="b-more" hidden>往下看，還有職涯資源</button><button class="go" id="b-on">${again ? '回到地圖' : n < 6 ? '帶著夥伴繼續走' : '全員到齊，前往大門'}</button></div>`;
+    <div class="foot"><button class="more" id="b-more" hidden></button><button class="go" id="b-on">${again ? '回到地圖' : n < 6 ? '帶著夥伴繼續走' : '全員到齊，前往大門'}</button></div>`;
   m.hidden = false;
   const view = m.querySelector('.scroll');
   // 彩色紙片落到整頁內容的最底部，內容越長落得越久，速度不變
@@ -200,14 +223,23 @@ function meet(n, again) {
   if (bits) { view.prepend(bits); bits.style.height = full + 'px'; bits.style.setProperty('--fall', full + 60 + 'px'); bits.style.setProperty('--time', 2.6 * full / view.clientHeight + 's'); }
   // 下方還有內容時提示往下看，看到底就收起來
   const more = $('b-more'), rest = () => view.scrollHeight - view.clientHeight - view.scrollTop;
-  const check = () => { if (rest() < 24) more.hidden = true; };
+  const tip = m.querySelector('.tip');
+  const check = () => {
+    if (rest() < 24) more.hidden = true;
+    // 下一站提示還沒完整出現時先提醒它，看到之後改提醒職涯資源
+    more.textContent = tip && tip.getBoundingClientRect().bottom > view.getBoundingClientRect().bottom - 20 ? '往下看，還有下一站提示' : '往下看，還有職涯資源';
+  };
   more.hidden = rest() < 24;
-  view.onscroll = check;
+  view.onscroll = check; check();
   more.onclick = () => view.scrollTo({ top: view.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
   $('h-meet').focus({ preventScroll: true });
   $('b-on').onclick = !again && n === 6 ? gate : toMap;
+  if ($('b-look')) { $('b-look').onclick = () => revisit('look'); $('b-repick').onclick = () => revisit('again'); }
 }
-$('meet').addEventListener('keydown', e => { if (e.key === 'Escape') toMap(); if (e.key === 'Tab') { e.preventDefault(); $('b-on').focus(); } });
+$('meet').addEventListener('keydown', e => { if (e.key === 'Escape') toMap(); if (e.key === 'Tab') {
+  const all = [...$('meet').querySelectorAll('a,button')].filter(x => x.getClientRects().length), i = all.indexOf(document.activeElement);
+  e.preventDefault(); all[i < 0 ? (e.shiftKey ? all.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
+} });
 
 /* ---------- 最終關 ---------- */
 function gate() {
@@ -259,14 +291,15 @@ $('all').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key 
 $('b-prev').onclick = () => flip(-1); $('b-nextcard').onclick = () => flip(1);
 
 /* ---------- 資源小卡 ---------- */
-let cardBlob = null, saver = null;
+let saver = null;
 // 正式網站可直接下載；在 Claude 上預覽時改用它提供的下載功能
 if (self.claude?.use) self.claude.use('downloads').then(d => { saver = d; $('b-save').hidden = !d; });
 async function card() {
   if (cardBlob) return;
+  const names = valueNames(), key = values.join();
   const W = 1080, L = 226, R = W - 76, c = document.createElement('canvas'), x = c.getContext('2d');
   const face = px => `${px}px Huninn,"PingFang TC","Microsoft JhengHei",sans-serif`;
-  const words = '我的職涯地圖探路計畫沒有標準配方，多一點探索，多一種可能！有「器識清華金銀質」標籤的項目，才是對應資源。職發組官網・' + STAGES.map(s => s.name + s.res.map(r => r.n + (r.t || '')).join('') + (s.go ? s.go.n : '') + (s.solo ? s.solo.n + s.solo.t : '')).join('');
+  const words = names.join('') + '我最重視的工作價值觀我的職涯地圖探路計畫沒有標準配方，多一點探索，多一種可能！有「器識清華金銀質」標籤的項目，才是對應資源。職發組官網・' + STAGES.map(s => s.name + s.res.map(r => r.n + (r.t || '')).join('') + (s.go ? s.go.n : '') + (s.solo ? s.solo.n + s.solo.t : '')).join('');
   try { await document.fonts.load(face(40), words); } catch {}
   const pics = await Promise.all(['panda', ...STAGES.map(s => s.pal)].map(async n => {
     try { return await createImageBitmap(await (await fetch(`img/${n}-s.webp`)).blob()); } catch { return null; }
@@ -293,7 +326,9 @@ async function card() {
     if (s.go) [y] = text(`${s.go.n} ${s.go.u.replace('https://', '')}`, L, y + 48, 27, 38, '#17606c', draw);
     if (s.solo) { y += 14; put(s.solo); }
     return Math.max(y + 34, top + 186); };
-  let end = 340; STAGES.forEach((s, i) => { end = row(s, i, end, false); });
+  // 最上面放自己選的 3 項工作價值觀
+  const first = names.length ? 510 : 340;
+  let end = first; STAGES.forEach((s, i) => { end = row(s, i, end, false); });
   const H = end + 170; c.width = W; c.height = H;
   x.fillStyle = '#bfe0df'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#93ae77'; x.beginPath(); x.ellipse(250, 490, 620, 230, 0, 0, 7); x.fill();
@@ -302,11 +337,17 @@ async function card() {
   x.fillStyle = '#40302a'; x.font = face(84); x.fillText('我的職涯地圖', 64, 160);
   x.fillStyle = '#a43d17'; x.font = face(38); x.fillText('職涯探路計畫', 68, 226);
   x.fillStyle = '#fff6e6'; x.beginPath(); x.roundRect(40, 320, W - 80, end - 310, 44); x.fill();
-  let y = 340; STAGES.forEach((s, i) => { y = row(s, i, y, true); });
+  if (names.length) {
+    x.fillStyle = '#a43d17'; x.font = face(34); x.fillText('我最重視的工作價值觀', 76, 394);
+    x.font = face(30); let X = 76;
+    for (const t of names) { const w = x.measureText(t).width + 36; x.fillStyle = '#f9d9a8'; x.beginPath(); x.roundRect(X, 418, w, 58, 16); x.fill(); x.fillStyle = '#40302a'; x.fillText(t, X + 18, 458); X += w + 14; }
+    x.fillStyle = '#ecdcbd'; x.fillRect(76, first - 3, W - 152, 3);
+  }
+  let y = first; STAGES.forEach((s, i) => { y = row(s, i, y, true); });
   x.fillStyle = '#fff'; x.textAlign = 'center';
   x.font = face(27); x.fillText('有「器識清華」標籤的項目，才是器識清華對應資源', W / 2, end + 62);
   x.font = face(34); x.fillText('職發組官網 ccd.nthu.edu.tw', W / 2, end + 122);
-  c.toBlob(b => { if (!b) return; cardBlob = b; $('card').src = URL.createObjectURL(b); $('card').hidden = false; }, 'image/png');
+  c.toBlob(b => { if (!b || key !== values.join()) return; cardBlob = b; $('card').src = URL.createObjectURL(b); $('card').hidden = false; }, 'image/png');
 }
 $('b-save').onclick = async () => {
   if (!cardBlob) return;
@@ -325,7 +366,7 @@ for (const box of document.querySelectorAll('.share')) {
 }
 
 /* ---------- 開始 ---------- */
-function reset() { done = 0; save(); setOpen(false); home(); }
+function reset() { for (const p of PLAY) p.reset(); keepValues([]); done = 0; save(); setOpen(false); home(); }
 function home() {
   show('home');
   $('b-start').textContent = done ? '繼續探索' : '開始探索 START'; $('b-again').hidden = !done;

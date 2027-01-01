@@ -21,9 +21,9 @@
     <div class="words">
       <p class="en">PICK YOUR PATH！</p>
       <h1 id="h-home" tabindex="-1">職涯探路計畫</h1>
-      <p class="lead">職涯地圖載入中，準備探索新可能！</p>
-      <p>有些資源就在你每天經過的地方，有些機會則藏在你還沒點開的網頁裡。</p>
-      <p>跟著線索走一趟，發現更多清華職涯資源，為未來多準備一點！</p>
+      <p class="lead">告別思考者，穿過時間與星空，你已經找到旅程的起點。手札裡的線索，帶你來到這裡。</p>
+      <p>有些資源就在你每天經過的地方，就像你剛剛找到的這裡；有些<span class="nb">機會</span>則藏在你還沒點開的網頁裡。</p>
+      <p>帶著這份好奇心繼續探索，<span class="nb">發現</span>更多清華<span class="nb">職涯</span><span class="nb">資源</span>，為未來多準備一點！</p>
       <button class="go" id="b-start">開始探索 START</button>
       <button class="text" id="b-again" hidden>重新開始</button>
       <div class="share"></div>
@@ -60,6 +60,11 @@
 <section id="stage" class="screen" aria-labelledby="h-stage" hidden>
   <div class="view scene" id="view"></div>
   <div class="task" id="task"></div>
+</section>
+
+<section id="play" class="screen" aria-label="探索任務" hidden>
+  <div class="view scene" id="p-view"></div>
+  <div id="pane"></div>
 </section>
 
 <section id="gate" class="screen scene" aria-labelledby="h-gate" hidden>
@@ -121,6 +126,7 @@
 </main>
 <script src="data.js"></script>
 <script src="art.js"></script>
+<script src="play.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
