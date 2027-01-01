@@ -39,9 +39,11 @@ const SND = (() => {
     try { ready()?.then(() => { if (on && performance.now() - asked < 400) { SOUNDS[name](ac.currentTime + .005); if (name === 'meet' || name === 'gate') bgm.dip(); } }).catch(() => {}); } catch {}
   }
   // iPhone 切到別的 App 再回來，舊的聲音裝置常常叫不醒，所以直接丟掉，回來後換一個新的
-  function drop() {
-    if (!ac) return; const old = ac; try { bgm?.stop(); } catch {} ac = out = bgm = null;
-    try { old.close().catch(() => {}); } catch {}
+  let fading = null;
+  const shutOld = () => { const o = fading; fading = null; try { o?.close().catch(() => {}); } catch {} };
+  function drop(fade) {   // fade：先漸弱，0.5 秒後才關掉
+    if (!ac) return; shutOld(); fading = ac; try { bgm?.stop(); } catch {} ac = out = bgm = null;
+    fade ? setTimeout(shutOld, 500) : shutOld();
   }
   // 點畫面時檢查：停住了（來電、Siri 等）或時間沒有在走，就換新的
   function check() {
@@ -52,9 +54,9 @@ const SND = (() => {
   // 第一次點畫面時先準備好，之後夥伴登場、大門打開才出得了聲
   for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (on || music) { check(); wake(); } }, true);
   const wake = () => { try { ready()?.then(() => { if (bgm) music ? bgm.play() : bgm.stop(); }).catch(() => {}); } catch {} };
-  // 切到別的 App 或分頁時停止，回來後重新開始；iPhone 要再點一下畫面才會出聲
+  // 切到別的 App 或分頁時漸弱停下，回來後從停下的地方接著播；iPhone 要再點一下畫面才會出聲
   let away = false;
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { away ||= !!ac; drop(); } else if (away) { away = false; if (on || music) wake(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { away ||= !!ac; drop(true); } else if (away) { away = false; shutOld(); if (on || music) wake(); } });
   // 點選聲只用在主要按鈕、地圖據點、選物件和選卡片；同時有其他音效時不重複播
   addEventListener('click', e => {
     const b = e.composedPath().find(x => x.matches?.('button'));

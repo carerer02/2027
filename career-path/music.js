@@ -7,6 +7,7 @@ const createMusic = (() => {
   const TUNE = ['E5 - G5 - A5 G5 E5 -', 'F5 - A5 - C6 A5 F5 -', 'E5 - G5 - E5 D5 C5 -', 'D5 - - - G4 - - -', 'E5 - G5 - A5 G5 E5 -', 'A5 - C6 - A5 G5 F5 -', 'D5 - E5 F5 - D5 B4 -', 'C5 - - - - - - -',
     'C6 - B5 A5 - E5 - -', 'A5 - G5 F5 - C5 - -', 'G5 - E5 - G5 - C6 -', 'B5 - A5 - G5 - - -', 'E5 - G5 - A5 G5 E5 -', 'F5 - A5 - G5 F5 E5 -', 'D5 - G5 - F5 D5 B4 -', 'C5 - - - - - - -'];
   const CHORDS = 'C F C G C F G C Am F C G C F G C'.split(' '), beat = 60 / BPM;
+  let at = 0;   // 停下時播到第幾小節，下次從這裡接著播
   return c => {
     let now = null;
     const duck = c.createGain(), vol = c.createGain(); vol.gain.value = VOLUME; duck.connect(vol).connect(c.destination);
@@ -32,14 +33,14 @@ const createMusic = (() => {
       get on() { return !!now; },
       play() {
         if (now) return;
-        const g = c.createGain(), me = now = { g }; g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(2.6, c.currentTime + 1.2); g.connect(lp);
-        let i = 0, next = c.currentTime + .15;
+        const g = c.createGain(), me = now = { g, bars: [] }; g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(2.6, c.currentTime + (at ? 2.5 : 1.2)); g.connect(lp);
+        let i = at, next = c.currentTime + .15;
         // 一次只先排一小節，播到最後自動接回開頭
         const tick = () => { if (now !== me) return; if (next < c.currentTime) next = c.currentTime + .1;
-          while (next - c.currentTime < 1.5) { bar(g, i, next); i = (i + 1) % BARS; next += 4 * beat; } me.timer = setTimeout(tick, 300); };
+          while (next - c.currentTime < 1.5) { bar(g, i, next); me.bars.push([next, i]); if (me.bars.length > 4) me.bars.shift(); i = (i + 1) % BARS; next += 4 * beat; } me.timer = setTimeout(tick, 300); };
         tick();
       },
-      stop() { if (!now) return; const g = now.g; clearTimeout(now.timer); now = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, .15); setTimeout(() => g.disconnect(), 900); },
+      stop() { if (!now) return; const g = now.g; for (const [t, i] of now.bars) if (t <= c.currentTime) at = i; clearTimeout(now.timer); now = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, .15); setTimeout(() => g.disconnect(), 900); },
       // 夥伴登場、大門打開時先變小聲
       dip() { const g = duck.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.35, t, .08); g.setTargetAtTime(1, t + 1.3, .5); },
     };
