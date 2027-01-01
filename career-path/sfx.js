@@ -1,7 +1,7 @@
 // 音效：全部用程式產生，沒有音檔。SND.play('名稱') 播放，玩家可以關閉
 const SND = (() => {
   const KEY = 'career-path-sound', MKEY = 'career-path-music', LEVEL = .7;   // LEVEL 是整體音量，0 到 1
-  let on = true, music = false, ac, out, bgm, last = 0;   // 預設：音效開、背景音樂關
+  let on = true, music = false, ac, out, bgm, last = 0, born = 0, seenAt = 0, seenT = 0;   // 預設：音效開、背景音樂關
   try { on = localStorage.getItem(KEY) !== '0'; music = localStorage.getItem(MKEY) === '1'; } catch {}
   function tone(t, f, d, v, { type = 'sine', to = f, a = .004 } = {}) {
     const s = ac.createOscillator(), g = ac.createGain();
@@ -29,7 +29,7 @@ const SND = (() => {
       const A = self.AudioContext || self.webkitAudioContext; if (!A) return;
       try { navigator.audioSession.type = 'ambient'; } catch {}   // iPhone：不打斷正在聽的音樂
       ac = new A(); out = ac.createGain(); out.gain.value = LEVEL; out.connect(ac.destination);
-      bgm = createMusic(ac);
+      bgm = createMusic(ac); born = seenAt = performance.now(); seenT = 0;
     }
     return ac.state === 'running' ? Promise.resolve() : ac.resume();
   }
@@ -38,11 +38,23 @@ const SND = (() => {
     const asked = last = performance.now();
     try { ready()?.then(() => { if (on && performance.now() - asked < 400) { SOUNDS[name](ac.currentTime + .005); if (name === 'meet' || name === 'gate') bgm.dip(); } }).catch(() => {}); } catch {}
   }
+  // iPhone 切到別的 App 再回來，舊的聲音裝置常常叫不醒，所以直接丟掉，回來後換一個新的
+  function drop() {
+    if (!ac) return; const old = ac; try { bgm?.stop(); } catch {} ac = out = bgm = null;
+    try { old.close().catch(() => {}); } catch {}
+  }
+  // 點畫面時檢查：停住了（來電、Siri 等）或時間沒有在走，就換新的
+  function check() {
+    if (!ac) return; const now = performance.now();
+    if (ac.state !== 'running') { if (now - born > 600) drop(); return; }
+    if (now - seenAt > 500) { if (ac.currentTime - seenT < .05) return drop(); seenAt = now; seenT = ac.currentTime; }
+  }
   // 第一次點畫面時先準備好，之後夥伴登場、大門打開才出得了聲
-  for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (on || music) wake(); }, true);
+  for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (on || music) { check(); wake(); } }, true);
   const wake = () => { try { ready()?.then(() => { if (bgm) music ? bgm.play() : bgm.stop(); }).catch(() => {}); } catch {} };
-  // 切到別的 App 或分頁時暫停
-  document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
+  // 切到別的 App 或分頁時停止，回來後重新開始；iPhone 要再點一下畫面才會出聲
+  let away = false;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { away ||= !!ac; drop(); } else if (away) { away = false; if (on || music) wake(); } });
   // 點選聲只用在主要按鈕、地圖據點、選物件和選卡片；同時有其他音效時不重複播
   addEventListener('click', e => {
     const b = e.composedPath().find(x => x.matches?.('button'));
