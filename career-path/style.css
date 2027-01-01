@@ -58,7 +58,7 @@ button:focus-visible{outline:3px solid #1f5f68;outline-offset:3px}
 #sndbox button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:4px 12px;border-radius:14px}
 #sndbox i{position:relative;width:46px;height:26px;border-radius:13px;background:#cdbb9c}#sndbox i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:translate .15s}
 #sndbox [aria-checked=true] i{background:var(--leaf)}#sndbox [aria-checked=true] i::after{translate:20px}
-#sndbox .mute{justify-content:center;margin-top:4px;background:var(--soft)}#sndbox .mute:disabled{opacity:.5;cursor:default}
+#sndbox .all{margin-top:4px;background:var(--soft)}
 .tohome{position:absolute;right:12px;top:12px;z-index:5000;min-height:44px;padding:6px 16px;border-radius:22px;background:var(--paper)}
 .walk{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .walk img{display:block;width:100%}.walk.move img{transition:scale .25s}

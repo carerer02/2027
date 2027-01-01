@@ -48,15 +48,15 @@ const SND = (() => {
     const b = e.composedPath().find(x => x.matches?.('button'));
     if (b && !b.form && b.matches('.go,.it,.c,.sw,.spot:not(.off)') && performance.now() - last > 150) play(b.matches('.it,.c,.sw') ? 'flip' : 'tap');
   });
-  const ICON = w => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/>${w ? '<path d="M15.500 9q2 3 0 6M18.300 6.500q3.800 5.500 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
-  // 聲音設定：點喇叭打開，背景音樂和音效分開開關，也可以全部關閉
+  const ICON = w => `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/>${w ? '<path d="M15.500 9q2 3 0 6M18.300 6.500q3.800 5.500 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
+  // 聲音設定：點喇叭打開，背景音樂和音效分開開關，也可以全部一起開或關
   const menu = document.createElement('div'); menu.id = 'sndbox'; menu.hidden = true; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', '聲音設定');
-  menu.innerHTML = `<button role="switch" data-k="music"><span>背景音樂</span><i></i></button><button role="switch" data-k="sfx"><span>音效</span><i></i></button><button class="mute">全部關閉</button>`;
+  menu.innerHTML = `<button role="switch" data-k="music"><span>背景音樂</span><i></i></button><button role="switch" data-k="sfx"><span>音效</span><i></i></button><button role="switch" class="all" data-k="all"><span>全部</span><i></i></button>`;
   document.body.append(menu);
   let from = null;
   const draw = () => {
     for (const b of document.querySelectorAll('.snd')) { b.innerHTML = ICON(on || music); b.setAttribute('aria-label', '聲音設定'); b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', b === from); }
-    const [m, s, all] = menu.children; m.setAttribute('aria-checked', music); s.setAttribute('aria-checked', on); all.disabled = !on && !music;
+    const [m, s, all] = menu.children; m.setAttribute('aria-checked', music); s.setAttribute('aria-checked', on); all.setAttribute('aria-checked', on && music);
   };
   const shut = back => { if (menu.hidden) return; menu.hidden = true; const b = from; from = null; draw(); if (back) b?.focus({ preventScroll: true }); };
   function open(b) {
@@ -73,7 +73,7 @@ const SND = (() => {
   }
   menu.children[0].onclick = () => set(!music, on);
   menu.children[1].onclick = () => set(music, !on);
-  menu.children[2].onclick = () => { set(false, false); shut(true); };
+  menu.children[2].onclick = () => { const v = !(on && music); set(v, v); };
   menu.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(true); } };
   addEventListener('click', e => { const b = e.target.closest?.('.snd'); if (b) { used(); return b === from ? shut() : open(b); } if (!e.composedPath().includes(menu)) shut(); });
   addEventListener('resize', () => shut());

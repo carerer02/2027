@@ -213,7 +213,7 @@ function meet(n, again) {
   m.innerHTML = `<div class="rays"></div>${again ? '' : `<div class="bits">${Array.from({ length: 26 }, (_, i) => `<i class="bit" style="left:${(i * 37) % 100}%;background:${c[i % 4]};animation-delay:${(i % 9) * .14}s"></i>`).join('')}</div>`}
     <div class="scroll"><div class="card"><img class="pal" src="img/${s.pal}.webp" alt="${s.who}">
     <div class="say"><h2 id="h-meet" tabindex="-1">Hi 我是 <b>${s.who}</b></h2><p>${lines(s.hi)}</p></div>
-    <p>獲得線索字<span class="clue">${s.clue}</span></p>${again && n === 0 ? mineBox() : ''}${s.tip ? `<div class="tip"><b>下一站提示</b><p>${lines(s.tip)}</p></div>` : ''}
+    <p>獲得線索字<span class="clue">${s.clue}</span></p>${s.tip ? `<div class="tip"><b>下一站提示</b><p>${lines(s.tip)}</p></div>` : ''}${again && n === 0 ? mineBox() : ''}
     <div class="paper"><h3 style="background:${STAGES[0].ink}">探索更多職涯資源</h3><div class="in">${list(s)}</div></div></div></div>
     <div class="foot"><button class="more" id="b-more" hidden></button><button class="go" id="b-on">${again ? '回到地圖' : n < 6 ? '帶著夥伴繼續走' : '全員到齊，前往大門'}</button></div>`;
   m.hidden = false; if (!again) SND.play('meet');
