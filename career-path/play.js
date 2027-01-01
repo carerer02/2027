@@ -160,10 +160,10 @@ function start(){$('plan').hidden=false;$('val').hidden=true;left=P.length;say(H
  pick(null);for(const b of $('tray').children)grab(b)}
 function pick(b){sel=b;for(const x of $('tray').children)x.classList.toggle('sel',x===b);for(const s of slots())s.classList.toggle('can',!!b&&!s.classList.contains('ok'))}
 // 點已經放好的物件，顯示功能提示
-function info(s){const t=T[s.dataset.k];if(!$('tray').querySelector('.done'))pick(null);slots().forEach(q=>q.classList.toggle('pick',q===s));say(t[0]+'\n'+t[3])}
+function info(s){SND.play('flip');const t=T[s.dataset.k];if(!$('tray').querySelector('.done'))pick(null);slots().forEach(q=>q.classList.toggle('pick',q===s));say(t[0]+'\n'+t[3])}
 function drop(b,s){slots().forEach(q=>q.classList.remove('pick'));const k=b.dataset.k,t=T[k];pick(null);
- if(s.dataset.k!==k){s.classList.remove('no-');void s.offsetWidth;s.classList.add('no-');say('不在這裡喔！\n'+t[2],1);return}
- s.classList.add('ok');s.innerHTML=pic(k);s.setAttribute('aria-label',t[0]);s.onclick=()=>info(s);left--;say(t[0]+'放好了！\n'+t[3]);
+ if(s.dataset.k!==k){s.classList.remove('no-');void s.offsetWidth;s.classList.add('no-');say('不在這裡喔！\n'+t[2],1);SND.play('no');return}
+ SND.play('ok');s.classList.add('ok');s.innerHTML=pic(k);s.setAttribute('aria-label',t[0]);s.onclick=()=>info(s);left--;say(t[0]+'放好了！\n'+t[3]);
  const n=rest(k);if(!n){b.classList.add('used');b.disabled=true}else{const i=b.querySelector('i');if(i)i.remove()}
  if(!left){$('tray').innerHTML='<div class="done">解鎖賈桃樂清華分館！<button class="go" id="next">走到工作價值觀牆</button></div>';$('next').onclick=toVal}}
 // 卡片背面說明（工作價值觀定義.xlsx）
@@ -176,7 +176,7 @@ let tip=false;   // 卡片說明預設關
 $('sw').onclick=()=>{tip=!tip;sw()};
 function sw(){$('sw').setAttribute('aria-checked',tip);$('swd').textContent=tip?'點卡片會翻開說明':'點卡片直接選取';$('swo').textContent=tip?'開':'關'}sw();
 function quick(n,b){if(mine.includes(n))mine=mine.filter(v=>v!==n);else if(mine.length<3)mine.push(n);else{$('cnt').textContent='先取消一項再換';return}b.setAttribute('aria-pressed',mine.includes(n));count()}
-function show(n,b){const on=mine.includes(n),full=!on&&mine.length===3,c=$('card');
+function show(n,b){SND.play('flip');const on=mine.includes(n),full=!on&&mine.length===3,c=$('card');
  c.innerHTML=`<div class="flip" tabindex="-1"><div><div class="side front" aria-hidden="true">${br(V[n])}</div><div class="side back"><h2 id="ch">${nm(V[n])}</h2><p>${D[n]}</p></div></div></div><div class="vb"><button class="go lite">${full?'返回':'再想想'}</button><button class="go" ${full?'disabled':''}>${on?'取消選擇':full?'已選滿 3 項':'選這一項'}</button></div>`;
  c.hidden=false;c.firstChild.focus({preventScroll:true});const[x,y]=c.querySelectorAll('.vb button'),shut=()=>{c.hidden=true;b.focus({preventScroll:true})};
  x.onclick=shut;y.onclick=()=>{mine=on?mine.filter(v=>v!==n):[...mine,n];b.setAttribute('aria-pressed',!on);count();shut()};
@@ -196,7 +196,7 @@ for(const b of root.querySelectorAll('.find'))b.onclick=()=>{const q=$('clue'),s
 $('f').onsubmit=e=>{e.preventDefault();const I=[...$('nums').querySelectorAll('input')],em=I.find(x=>!x.value);if(em){$('msg').textContent='3 個編號都要填喔！';em.focus();return}
  let bad=0,first;I.forEach((x,i)=>{const v=+x.value,d=mine[i]-v,em=x.parentNode.querySelector('em'),a=Math.abs(d);if(!d){x.readOnly=true;x.parentNode.classList.add('yes');em.textContent='答對了！';return}
   bad++;first??=x;em.textContent=v<1||v>16?'編號是 1 到 16':(d>0?'再大':'再小')+(a>5?'很多':a>2?'一些':'一點點')});
- if(bad){$('nums').classList.remove('no-');void $('nums').offsetWidth;$('nums').classList.add('no-');$('msg').textContent=bad===3?'都還差一點，再看看牆上的卡片吧！':`對了 ${3-bad} 個！剩下 ${bad} 個再找找看`;first.focus();first.select();return}
+ if(bad){SND.play('no');$('nums').classList.remove('no-');void $('nums').offsetWidth;$('nums').classList.add('no-');$('msg').textContent=bad===3?'都還差一點，再看看牆上的卡片吧！':`對了 ${3-bad} 個！剩下 ${bad} 個再找找看`;first.focus();first.select();return}
  root.activeElement?.blur();finish([...mine])};
 function grab(b){const k=b.dataset.k;let x,y,mv=false,on=false,sz,up;
  const mid=e=>[e.clientX,e.clientY-up],at=e=>{const[a,c]=mid(e);let best=null,d=sz*.75;for(const s of slots()){if(s.classList.contains('ok'))continue;const q=s.getBoundingClientRect(),h=Math.hypot(q.x+q.width/2-a,q.y+q.height/2-c);if(h<d){d=h;best=s}}return best};
@@ -269,10 +269,10 @@ function start(){hint=false;at=[null,null,null,null];okd=[false,false,false,fals
 function draw(){slots().forEach((s,i)=>{const k=at[i];s.className='slot'+(k?' on':'')+(okd[i]?' ok':'')+(sel&&!okd[i]?' can':'');const v=T[POS[i]];s.innerHTML=`<span class="ph">${k?pic(k):shade}</span><span class="cv">${okd[i]?`<b>${v[1]}${v[1]==='Kimmy'?' ':''}${v[2]}</b>`:''}${v[0].map(t=>`<i>${t}</i>`).join('')}</span>`;s.setAttribute('aria-label',WHERE[i]+'專長：'+T[POS[i]][0].join('、')+(k?'，已放人像 '+(TR.indexOf(k)+1):''))});
  if(at.every(Boolean)){const all=okd.every(Boolean);$('tray').innerHTML=`<div class="fin"><button class="go" id="chk">${all?'繼續':'對答案'}</button></div>`;$('chk').onclick=all?()=>finish():check}
  else{$('tray').innerHTML=TR.map(k=>`<button class="it${at.includes(k)?' used':''}${sel===k?' sel':''}" data-k="${k}" aria-label="人像 ${TR.indexOf(k)+1}" ${at.includes(k)?'disabled':''}>${pic(k)}</button>`).join('');for(const b of $('tray').children)grab(b)}}
-function put(k,i){if(okd[i])return;at[i]=k;sel=null;tell();draw();if(at.every(Boolean))say('四位都放好了，想換位置就點一下佈告欄上的人像。')}
+function put(k,i){if(okd[i])return;SND.play('flip');at[i]=k;sel=null;tell();draw();if(at.every(Boolean))say('四位都放好了，想換位置就點一下佈告欄上的人像。')}
 function tap(i){if(okd[i])return;if(sel){put(sel,i);return}if(at[i]){const k=at[i];at[i]=null;sel=k;tell();draw()}}
 function check(){const bad=[];at.forEach((k,i)=>{if(k===POS[i])okd[i]=true;else{at[i]=null;bad.push(i)}});if(bad.length)hint=true;draw();const n=4-bad.length;
- if(bad.length){bad.forEach(i=>slots()[i].classList.add('bad'));say(n?`找到 ${n} 位老師了！剩下的給你一點提示，看看他們帶著什麼東西。`:'還沒找到喔！給你一點提示，看看他們帶著什麼東西。')}
+ SND.play(bad.length?'no':'ok');if(bad.length){bad.forEach(i=>slots()[i].classList.add('bad'));say(n?`找到 ${n} 位老師了！剩下的給你一點提示，看看他們帶著什麼東西。`:'還沒找到喔！給你一點提示，看看他們帶著什麼東西。')}
  else say('四位老師都找到了！下次有疑惑，就知道可以找誰聊聊。')}
 function grab(b){const k=b.dataset.k;let x,y,mv=false,on=false,up;
  const hit=e=>slots().findIndex((s,i)=>{const q=s.getBoundingClientRect(),X=e.clientX,Y=e.clientY-up;return!okd[i]&&X>q.left-5&&X<q.right+5&&Y>q.top-5&&Y<q.bottom+5});

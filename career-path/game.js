@@ -171,9 +171,9 @@ async function travel() {
 // 每一關上方的插圖和「回到地圖」
 function scenery(id, s) {
   const v = $(id); v.style.setProperty('--sky', s.sky);
-  v.innerHTML = `<button class="back">回到地圖</button><div class="land">${hills(s.land + '66', s.land + 'aa', s.land)}${cloud}${cloud}</div>
+  v.innerHTML = `<button class="back">回到地圖</button><button class="snd" aria-label="音效"></button><div class="land">${hills(s.land + '66', s.land + 'aa', s.land)}${cloud}${cloud}</div>
     ${icon(s.art, 'mark')}<img class="me" src="img/panda.webp" alt="">`;
-  v.querySelector('.back').onclick = toMap;
+  v.querySelector('.back').onclick = toMap; SND.draw();
 }
 function stage(n) {
   openStage = n; const s = STAGES[n];
@@ -190,8 +190,8 @@ function stage(n) {
   new Image().src = `img/${s.pal}.webp`;
   for (const b of $('task').querySelectorAll('.opt')) b.onclick = async () => {
     if (busy) return;
-    if (+b.dataset.i !== s.ans) { b.classList.add('no'); b.disabled = true; $('hint').textContent = '好像不是這裡，再看看線索，換一個試試！'; return; }
-    busy = true; b.classList.add('yes'); $('hint').textContent = '答對了！有人來找你了……';
+    if (+b.dataset.i !== s.ans) { SND.play('no'); b.classList.add('no'); b.disabled = true; $('hint').textContent = '好像不是這裡，再看看線索，換一個試試！'; return; }
+    SND.play('ok'); busy = true; b.classList.add('yes'); $('hint').textContent = '答對了！有人來找你了……';
     done = Math.max(done, n + 1); save();
     await wait(800); busy = false; meet(n);
   };
@@ -214,9 +214,9 @@ function meet(n, again) {
     <div class="scroll"><div class="card"><img class="pal" src="img/${s.pal}.webp" alt="${s.who}">
     <div class="say"><h2 id="h-meet" tabindex="-1">Hi 我是 <b>${s.who}</b></h2><p>${lines(s.hi)}</p></div>
     <p>獲得線索字<span class="clue">${s.clue}</span></p>${again && n === 0 ? mineBox() : ''}${s.tip ? `<div class="tip"><b>下一站提示</b><p>${lines(s.tip)}</p></div>` : ''}
-    <div class="paper"><h3 style="background:${s.ink}">探索更多職涯資源</h3><div class="in">${list(s)}</div></div></div></div>
+    <div class="paper"><h3 style="background:${STAGES[0].ink}">探索更多職涯資源</h3><div class="in">${list(s)}</div></div></div></div>
     <div class="foot"><button class="more" id="b-more" hidden></button><button class="go" id="b-on">${again ? '回到地圖' : n < 6 ? '帶著夥伴繼續走' : '全員到齊，前往大門'}</button></div>`;
-  m.hidden = false;
+  m.hidden = false; if (!again) SND.play('meet');
   const view = m.querySelector('.scroll');
   // 彩色紙片落到整頁內容的最底部，內容越長落得越久，速度不變
   const bits = m.querySelector('.bits'), full = view.scrollHeight;
@@ -254,10 +254,10 @@ function gate() {
   for (const b of $('crew').querySelectorAll('button')) b.onclick = async () => {
     if (busy || b.classList.contains('used')) return;
     if (+b.dataset.i !== k) {
-      b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad');
+      SND.play('no'); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad');
       $('gate-help').textContent = `想一想，第${k + 1}站「${STAGES[k].name}」認識的是誰？`; return;
     }
-    b.classList.add('used'); k++; draw();
+    SND.play('ok'); b.classList.add('used'); k++; draw();
     if (k === 7) { busy = true; await enter(); busy = false; }
   };
 }
@@ -266,7 +266,7 @@ async function enter() {
   if (done >= 7) setOpen(true);
   $('h-gate').textContent = '職涯探索向前行！'; $('gate-help').textContent = '密碼正確，大門打開了。';
   $('gate').scrollTo({ top: 0, behavior: 'smooth' });
-  await wait(600); $('arch').classList.add('open'); await wait(1700);
+  await wait(600); $('arch').classList.add('open'); SND.play('gate'); await wait(1700);
   const a = $('arch').getBoundingClientRect(), all = [...$('crew').children];
   const order = [all[0], ...all.slice(1).sort((x, y) => x.dataset.i - y.dataset.i)];
   if (!calm) order.forEach((el, i) => { const r = el.getBoundingClientRect();
@@ -297,56 +297,53 @@ if (self.claude?.use) self.claude.use('downloads').then(d => { saver = d; $('b-s
 async function card() {
   if (cardBlob) return;
   const names = valueNames(), key = values.join();
-  const W = 1080, L = 226, R = W - 76, c = document.createElement('canvas'), x = c.getContext('2d');
+  const W = 1080, c = document.createElement('canvas'), x = c.getContext('2d');
   const face = px => `${px}px Huninn,"PingFang TC","Microsoft JhengHei",sans-serif`;
-  const words = names.join('') + '我最重視的工作價值觀我的職涯地圖探路計畫沒有標準配方，多一點探索，多一種可能！有「器識清華金銀質」標籤的項目，才是對應資源。職發組官網・' + STAGES.map(s => s.name + s.res.map(r => r.n + (r.t || '')).join('') + (s.go ? s.go.n : '') + (s.solo ? s.solo.n + s.solo.t : '')).join('');
+  const words = names.join('') + '我最重視的工作價值觀我的職涯地圖探路計畫沒有標準配方，多一點探索，多一種可能！有「器識清華金銀質」標籤的項目，才是對應資源。職發組官網・' + STAGES.map(s => s.name + s.res.map(r => r.n + (r.t || '')).join('') + (s.solo ? s.solo.n + s.solo.t : '')).join('');
   try { await document.fonts.load(face(40), words); } catch {}
   const pics = await Promise.all(['panda', ...STAGES.map(s => s.pal)].map(async n => {
     try { return await createImageBitmap(await (await fetch(`img/${n}-s.webp`)).blob()); } catch { return null; }
   }));
-  // 逐項排版；draw=false 時只量高度
-  const text = (t, X, y, px, lh, color, draw) => { x.font = face(px); let l = '';
+  // 一站一格：探索基地橫跨整排，其餘兩站一排；draw=false 時只量高度
+  const M = 36, G = 18, P = 26, half = (W - M * 2 - G) / 2;
+  const tag = (t, X, y, px, h, pad, bg, fg, r) => { x.font = face(px); const w = x.measureText(t).width + pad * 2; x.fillStyle = bg; x.beginPath(); x.roundRect(X, y, w, h, r); x.fill(); x.fillStyle = fg; x.fillText(t, X + pad, y + h / 2 + px * .35); return w; };
+  const text = (t, X, y, R, px, lh, color, draw) => { x.font = face(px); let l = '';
     const put = () => { if (draw) { x.fillStyle = color; x.fillText(l, X, y); } };
-    for (const ch of t) { if (X + x.measureText(l + ch).width > R && !'，、。）》'.includes(ch)) { put(); l = ''; y += lh; } l += ch; }
+    for (const ch of t.match(/[A-Za-z0-9]+|[^]/gu)) { if (X + x.measureText(l + ch).width > R && !'，、。）》'.includes(ch)) { put(); l = ''; y += lh; } l += ch; }
     put(); return [y, X + x.measureText(l).width]; };
-  const row = (s, i, y, draw) => { const top = y;
-    if (draw) { if (i) { x.fillStyle = '#ecdcbd'; x.fillRect(76, y, W - 152, 3); }
-      if (pics[i + 1]) x.drawImage(pics[i + 1], 62, y + 22, 144, 144);
-      x.font = face(33); const w = x.measureText(s.name).width + 36; x.fillStyle = s.ink; x.beginPath(); x.roundRect(L, y + 24, w, 54, 14); x.fill(); x.fillStyle = '#fff'; x.fillText(s.name, L + 18, y + 63); }
-    y += 80;
+  const cell = (i, X, y, w, h) => { const s = STAGES[i], draw = h > 0, l = X + P, R = X + (i ? w : half) - P;
+    if (draw) { x.fillStyle = '#fff6e6'; x.beginPath(); x.roundRect(X, y, w, h, 30); x.fill();
+      if (pics[i + 1]) x.drawImage(pics[i + 1], l - 10, y + 12, 104, 104);
+      tag(s.name, l + 106, y + 38, 32, 54, 18, s.ink, '#fff', 14); }
+    let b = y + 118;
     const put = r => {
-      const [ny, ex] = text(r.n, L, y + 50, 34, 46, '#40302a', draw); y = ny;
-      if (r.c && draw) { x.font = face(24); const w = x.measureText(`器識清華 ${r.c}`).width + 28;
-        const f = x.createLinearGradient(0, y - 32, 0, y + 10), k = r.c === '金質' ? ['#ffe596', '#f5c23c'] : ['#eaf6ff', '#b4dcf7'];
-        f.addColorStop(0, k[0]); f.addColorStop(1, k[1]); x.fillStyle = f; x.beginPath(); x.roundRect(ex + 14, y - 31, w, 42, 11); x.fill();
-        x.fillStyle = r.c === '金質' ? '#4d3500' : '#0f4670'; x.fillText(`器識清華 ${r.c}`, ex + 28, y - 1); }
-      if (r.t) [y] = text(r.t, L, y + 40, 27, 38, '#6b5546', draw);
+      // 太長的名稱在《 前面換行
+      for (const n of r.n.split(/(?=《)/)) { const [ny, ex] = text(n, n[0] === '《' ? l - 14 : l, b + 34, R, 29, 40, '#40302a', draw); b = ny + 8;
+        if (r.c && draw) { const f = x.createLinearGradient(0, b - 36, 0, b + 2), k = r.c === '金質' ? ['#ffe596', '#f5c23c'] : ['#eaf6ff', '#b4dcf7'];
+          f.addColorStop(0, k[0]); f.addColorStop(1, k[1]); tag(`器識清華 ${r.c}`, ex + 10, b - 35, 21, 36, 11, f, r.c === '金質' ? '#4d3500' : '#0f4670', 9); } }
+      if (r.t) b = text(r.t, l, b + 24, R, 23, 32, '#6b5546', draw)[0] + 9;
     };
-    s.res.forEach(put);
-    if (s.go) [y] = text(`${s.go.n} ${s.go.u.replace('https://', '')}`, L, y + 48, 27, 38, '#17606c', draw);
-    if (s.solo) { y += 14; put(s.solo); }
-    return Math.max(y + 34, top + 186); };
-  // 最上面放自己選的 3 項工作價值觀
-  const first = names.length ? 510 : 340;
-  let end = first; STAGES.forEach((s, i) => { end = row(s, i, end, false); });
-  const H = end + 170; c.width = W; c.height = H;
+    // 探索基地橫跨整排，四項排成兩行兩列
+    if (i) s.res.forEach(put); else { s.res.forEach((r, k) => text(r.n, l + k % 2 * 250, b + 34 + (k >> 1) * 42, W, 29, 40, '#40302a', draw)); b += Math.ceil(s.res.length / 2) * 42; }
+    if (s.solo) put(s.solo);
+    // 自己選的 3 項工作價值觀放在探索基地右邊
+    if (!i && names.length && draw) { const bw = 300, V = X + w - 24 - bw, top = y + 22;
+      x.fillStyle = '#fbe3bd'; x.beginPath(); x.roundRect(V, top, bw, h - 44, 18); x.fill();
+      x.fillStyle = '#a43d17'; x.font = face(23); x.fillText('我最重視的工作價值觀', V + 20, top + 36);
+      const step = (h - 44 - 58) / 3; names.forEach((t, k) => tag(t, V + 20, top + 50 + k * step, 22, step - 7, 12, '#fff6e6', '#40302a', 10)); }
+    return b + 22 - y; };
+  const top = 276, rows = [[0], [1, 2], [3, 4], [5, 6]], size = rows.map(r => Math.max(...r.map(i => cell(i, 0, 0, i ? half : W - M * 2, 0))));
+  const end = top + size.reduce((a, b) => a + b + G, 0) - G, H = end + 128; c.width = W; c.height = H;
   x.fillStyle = '#bfe0df'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#93ae77'; x.beginPath(); x.ellipse(250, 490, 620, 230, 0, 0, 7); x.fill();
-  x.fillStyle = '#55713f'; x.beginPath(); x.ellipse(880, 480, 720, 230, 0, 0, 7); x.fill(); x.fillRect(0, 440, W, H);
-  if (pics[0]) x.drawImage(pics[0], 730, 40, 300, 300);
-  x.fillStyle = '#40302a'; x.font = face(84); x.fillText('我的職涯地圖', 64, 160);
-  x.fillStyle = '#a43d17'; x.font = face(38); x.fillText('職涯探路計畫', 68, 226);
-  x.fillStyle = '#fff6e6'; x.beginPath(); x.roundRect(40, 320, W - 80, end - 310, 44); x.fill();
-  if (names.length) {
-    x.fillStyle = '#a43d17'; x.font = face(34); x.fillText('我最重視的工作價值觀', 76, 394);
-    x.font = face(30); let X = 76;
-    for (const t of names) { const w = x.measureText(t).width + 36; x.fillStyle = '#f9d9a8'; x.beginPath(); x.roundRect(X, 418, w, 58, 16); x.fill(); x.fillStyle = '#40302a'; x.fillText(t, X + 18, 458); X += w + 14; }
-    x.fillStyle = '#ecdcbd'; x.fillRect(76, first - 3, W - 152, 3);
-  }
-  let y = first; STAGES.forEach((s, i) => { y = row(s, i, y, true); });
+  x.fillStyle = '#93ae77'; x.beginPath(); x.ellipse(250, 440, 620, 230, 0, 0, 7); x.fill();
+  x.fillStyle = '#55713f'; x.beginPath(); x.ellipse(880, 430, 720, 230, 0, 0, 7); x.fill(); x.fillRect(0, 390, W, H);
+  if (pics[0]) x.drawImage(pics[0], 748, 20, 272, 272);
+  x.fillStyle = '#a43d17'; x.font = face(38); x.fillText('職涯探路計畫', 56, 88);
+  x.fillStyle = '#40302a'; x.font = face(84); x.fillText('我的職涯地圖', 52, 182);
+  let y = top; rows.forEach((r, n) => { r.forEach((i, k) => cell(i, M + k * (half + G), y, i ? half : W - M * 2, size[n])); y += size[n] + G; });
   x.fillStyle = '#fff'; x.textAlign = 'center';
-  x.font = face(27); x.fillText('有「器識清華」標籤的項目，才是器識清華對應資源', W / 2, end + 62);
-  x.font = face(34); x.fillText('職發組官網 ccd.nthu.edu.tw', W / 2, end + 122);
+  x.font = face(25); x.fillText('有「器識清華」標籤的項目，才是器識清華對應資源', W / 2, end + 48);
+  x.font = face(32); x.fillText('職發組官網 ccd.nthu.edu.tw', W / 2, end + 96);
   c.toBlob(b => { if (!b || key !== values.join()) return; cardBlob = b; $('card').src = URL.createObjectURL(b); $('card').hidden = false; }, 'image/png');
 }
 $('b-save').onclick = async () => {

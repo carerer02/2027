@@ -17,6 +17,8 @@
 
 <section id="home" class="screen scene" aria-labelledby="h-home">
   <div class="land" data-land="home"></div>
+  <button class="snd" aria-label="音效"></button>
+  <button class="sndtip" id="b-tip" hidden>點這裡開音樂</button>
   <div class="hero">
     <div class="words">
       <p class="en">PICK YOUR PATH！</p>
@@ -52,6 +54,7 @@
 
 <section id="map" class="screen" aria-labelledby="h-map" hidden>
   <h2 id="h-map" class="sr" tabindex="-1">職涯地圖</h2>
+  <button class="snd" aria-label="音效"></button>
   <button class="tohome" id="b-home">回首頁</button>
   <div id="field"></div>
   <div class="dock" id="dock"></div>
@@ -71,6 +74,7 @@
   <div class="land" data-land="gate"></div>
   <div class="gatebox">
     <button class="back" id="b-gateback">回到地圖</button>
+    <button class="snd" aria-label="音效"></button>
     <h2 id="h-gate" tabindex="-1">解鎖職涯地圖</h2>
     <p id="gate-help">集齊七站的探索線索，解開最後一道密碼。請依照認識夥伴的順序，點選他們手上的字。</p>
     <div class="slots" id="slots" aria-live="polite"></div>
@@ -126,6 +130,8 @@
 </main>
 <script src="data.js"></script>
 <script src="art.js"></script>
+<script src="music.js"></script>
+<script src="sfx.js"></script>
 <script src="play.js"></script>
 <script src="game.js"></script>
 </body>
