@@ -68,7 +68,7 @@ const SND = (() => {
   function set(m, s) {
     const turned = s && !on; music = m; on = s;
     try { localStorage.setItem(KEY, on ? '1' : '0'); localStorage.setItem(MKEY, music ? '1' : '0'); } catch {}
-    draw(); if (on || music) wake(); else bgm?.stop();
+    draw(); if (music) used(); if (on || music) wake(); else bgm?.stop();
     if (turned) play('flip');
   }
   menu.children[0].onclick = () => set(!music, on);
@@ -77,11 +77,10 @@ const SND = (() => {
   menu.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(true); } };
   addEventListener('click', e => { const b = e.target.closest?.('.snd'); if (b) { used(); return b === from ? shut() : open(b); } if (!e.composedPath().includes(menu)) shut(); });
   addEventListener('resize', () => shut());
-  // 首頁提示「點這裡開音樂」：點過喇叭或開始探索後就不再出現
-  const TKEY = 'career-path-tip', tip = document.getElementById('b-tip'), start = document.getElementById('b-start');
-  let seen = music; try { seen ||= localStorage.getItem(TKEY) === '1'; } catch {}
-  tip.hidden = seen;
-  const used = () => { if (tip.hidden) return; tip.hidden = true; try { localStorage.setItem(TKEY, '1'); } catch {} };
+  // 首頁提示「點這裡開音樂」：每次打開網頁，背景音樂沒開就顯示；點過喇叭或開始探索就收起
+  const tip = document.getElementById('b-tip'), start = document.getElementById('b-start');
+  tip.hidden = music;
+  const used = () => { tip.hidden = true; };
   tip.onclick = e => { e.stopPropagation(); open(tip.previousElementSibling); used(); };
   start.addEventListener('click', used);
   draw();
